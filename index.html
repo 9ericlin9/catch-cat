@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>抓貓咪</title>
+<meta name="description" content="每行、每列、每種顏色各一隻貓，貓和貓不能相碰。打開就能玩。">
+<meta property="og:title" content="抓貓咪">
+<meta property="og:description" content="每行、每列、每種顏色各一隻貓，貓和貓不能相碰。打開就能玩。">
+<meta name="theme-color" content="#f6f4ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="抓貓咪">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--ink:#22262b;--soft:#5b6570;--line:#d5dade;--paper:#f6f4ef;--card:#fff;--blue:#1d4e89;--blue2:#e8eff8;--red:#b3261e;--red2:#fbeceb;--bs:320px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--paper)}
+html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{background:var(--paper);color:var(--ink);font:17px/1.5 "PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+button{min-height:50px;padding:6px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button:active{transform:translateY(1px)}button:disabled{opacity:.38}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+button.hint{background:#ffd75e;border-color:#d9a514;color:#4a3500;font-weight:700}
+button.give{border-color:var(--red);color:var(--red)}
+button:focus-visible,input:focus-visible{outline:3px solid #7aa7dc;outline-offset:2px}
+h1{font-size:28px;line-height:1.25;margin:0}h2{font-size:20px;line-height:1.3;margin:0}p{margin:0}
+.soft{color:var(--soft)}.small{font-size:15px}.err{color:var(--red);font-size:15px;min-height:1.5em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.stack{display:flex;flex-direction:column;gap:12px}
+/* 每個畫面都用這個外框：上面標題、中間內容、下面按鈕 */
+.page{min-height:100vh;min-height:100dvh;max-width:700px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:center;
+ padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.page.list{align-content:start;gap:16px}
+.top{display:flex;align-items:center;gap:10px;min-height:54px}.top>button{flex:none;padding:6px 13px}
+.top .mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.full{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:50px}.full svg{width:21px;height:21px;flex:none}
+.foot{display:grid;gap:10px}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.four button{padding:6px 2px}.two{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.msg{min-height:50px;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;font-size:16px;line-height:1.45}
+.msg span{min-width:0}.msg button{min-height:42px;padding:4px 12px;flex:none}.msg.bad{color:var(--red)}.msg.good{color:#22592d;font-weight:700}
+/* 難度標示 */
+.pill{display:inline-block;padding:1px 11px;border-radius:99px;font-size:15px;font-weight:700;line-height:1.55;white-space:nowrap;background:#eceae4;color:#4c5560}
+.pill i{font-style:normal;letter-spacing:.5px}.pill.t1{background:#dcf0de;color:#22592d}.pill.t2{background:#d9e8fa;color:#1d4e89}.pill.t3{background:#ffe3bd;color:#8a4a00}.pill.t4{background:#fbd5d1;color:#9c1c14}.pill.t5{background:#3a2352;color:#ffe067}
+/* 首頁 */
+.logo{width:60px;height:60px;flex:none}.home .top{align-items:center}.home .mid{align-items:flex-start;text-align:left;gap:0}
+.picks{display:grid;gap:10px}
+.pick{position:relative;overflow:hidden;text-align:left;white-space:normal;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:104px;padding:12px 104px 12px 20px;border-radius:18px}
+.pick b{font-size:22px;line-height:1.35}.pick em{font-style:normal;font-weight:700}.pick svg{position:absolute;right:14px;bottom:6px;width:82px;height:82px;overflow:visible}
+.pick.a{background:#e8f1fb;border-color:#b5cfea}.pick.b{background:#fdf1d3;border-color:#ecd38c}.pick.c{background:#e6f4e6;border-color:#a9d3ac}
+/* 選關卡 */
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}
+.lv{min-height:56px;padding:2px;font-size:20px;font-weight:700;position:relative}.lv.done{border-color:#8dbb95;background:#e3f3e5;color:#22592d}.lv.done::after{content:"✓";position:absolute;right:5px;top:1px;font-size:13px}
+/* 盤面 */
+.boardbox{touch-action:none;width:var(--bs);height:var(--bs);margin:0 auto}
+.boardbox svg{overflow:visible;display:block;width:100%;height:100%;border-radius:6px;pointer-events:none}/* 觸控落在外框，重畫盤面才不會吃掉下一次點擊 */
+.sw{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}.sw button{width:42px;height:42px;min-height:0;padding:0;border:2px solid #0002;border-radius:10px}.sw button.on{border:3.5px solid var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.code{font-family:ui-monospace,Menlo,"Roboto Mono",Consolas,monospace;font-size:20px;letter-spacing:1px;word-break:break-all;-webkit-user-select:text;user-select:text;line-height:1.5}
+input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;-webkit-user-select:text;user-select:text}
+label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk input{width:24px;height:24px;flex:none}
+ol{margin:0;padding-left:1.4em}ol li{margin:6px 0}
+.veil{position:fixed;inset:0;background:#1a1d21b3;display:flex;align-items:center;justify-content:center;padding:18px;z-index:9}
+.dlg{background:#fff;border-radius:18px;padding:22px;max-width:460px;width:100%;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:14px}.dlg h2{font-size:23px}.dlg .logo{width:84px;height:84px;align-self:center}.dlg.win{text-align:center;max-width:360px}.dlg.win button{width:100%}
+@media (min-width:640px){.msg{font-size:17px}.four button{padding:6px 10px}h2{font-size:23px}.pill{font-size:16px}}
+@media (max-width:639px){.full span{display:none}}
+@media (min-width:860px){.page.home{max-width:1020px;gap:22px}.picks{grid-template-columns:repeat(3,1fr);gap:16px}.pick{min-height:220px;justify-content:flex-start;padding:22px 22px 100px}.pick svg{width:100px;height:100px}h1{font-size:34px}}
+/* 手機橫拿：盤面在左，其他在右 */
+@media (orientation:landscape) and (max-height:520px){
+ .page.game{max-width:900px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:18px;align-content:stretch}
+ .game .boardbox{grid-column:1;grid-row:1/4;align-self:center}.game .top{grid-column:2;grid-row:1}.game .msg{grid-column:2;grid-row:2}.game .foot{grid-column:2;grid-row:3}.game .foot.four{grid-template-columns:repeat(2,1fr)}.game .foot{gap:8px}.game .sw button{width:36px;height:36px}
+ .full span{display:none}.page.home{max-width:900px}.home .picks{grid-template-columns:repeat(3,1fr)}.home .pick{min-height:128px;padding:12px 14px;justify-content:flex-start}.home .pick svg{width:52px;height:52px;right:8px;bottom:2px}.home .pick b{font-size:19px}.home .pick span{font-size:15px;line-height:1.4}.home .pick em{font-size:15px}}
+/* 貓的動作 */
+.cat g{transform-box:view-box}.cat .eh,.cat .eb{display:none}
+.cat .in{transform-origin:30px 57px}.cat .br{transform-origin:30px 57px;animation:br 1.5s ease-in-out infinite alternate;animation-delay:var(--d)}
+.cat .tl{transform-origin:42px 52px;animation:tl .95s ease-in-out infinite alternate;animation-delay:var(--d)}
+.cat .eo{transform-origin:30px 26.5px;animation:bl 4.6s linear infinite;animation-delay:var(--d)}
+.cat .er{transform-origin:20px 15px;animation:er 6.2s linear infinite;animation-delay:var(--d)}
+.cat.new .in{animation:pp .46s ease-out}
+.cat.bad .in{animation:no .42s ease-in-out 2}.cat.bad .eo,.cat.joy .eo{display:none}.cat.bad .eb,.cat.joy .eh{display:inline}
+.cat.joy .in{animation:jy .52s ease-in-out 4;animation-delay:var(--j)}
+@keyframes br{from{transform:scale(1,1)}to{transform:scale(1.035,.955)}}
+@keyframes tl{from{transform:rotate(-10deg)}to{transform:rotate(16deg)}}
+@keyframes bl{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes er{0%,90%,94%,98%,100%{transform:rotate(0)}92%,96%{transform:rotate(-13deg)}}
+@keyframes pp{0%{transform:translateY(-16px) scale(.5)}45%{transform:translateY(0) scale(1.2,.78)}70%{transform:translateY(-4px) scale(.93,1.1)}100%{transform:none}}
+@keyframes no{0%,100%{transform:none}25%{transform:translateX(-4px) rotate(-5deg)}75%{transform:translateX(4px) rotate(5deg)}}
+@keyframes jy{0%,100%{transform:scale(1.08,.9)}50%{transform:translateY(-17px) scale(.96,1.06)}}
+.glow{animation:gl .8s ease-in-out infinite alternate}@keyframes gl{from{stroke-opacity:1}to{stroke-opacity:.6}}
+.party{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10}
+.party i{position:absolute;top:-24px;width:11px;height:17px;border-radius:3px;animation:fall 2.6s cubic-bezier(.3,.1,.7,1) both}
+@keyframes fall{to{transform:translate3d(var(--x),110vh,0) rotate(var(--r))}}
+.calm .cat *,.calm .glow{animation:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="padding:24px;font-size:20px">這個遊戲要開啟 JavaScript 才能玩。</p></noscript>
+<script>
+"use strict";
+/* ========== 現成關卡（自己產生的唯一解題目；t＝難度 1～5） ========== */
+const LEVELS=`513333203222001220442404444
+511122311133111340003400444
+514444043200332203112031120
+61110000113300111144121554222554255555
+61444411443001543001533000552250555555
+61554444550444550042553022133222111222
+715000444550044455506645550664555334422133341113334
+716661111666151122665512226655243605524360003330000
+812222555522255555337555553377555533666655336644513306000100000001
+813044422230444222104444221040222510002255110122651111666677116666
+521111111100244442234322333
+521220011222111224443344433
+62222222022322003333004433554444555111
+62555522555520551500111330411133411133
+62114445011455011333011003000003022223
+726611144111144411444341115533111223300223330002223
+722222266255524455554441155444111114411313403333300
+723333355333344533344453336441226611122221002222000
+825554444155444441544071115440711154447672544476723447777233337722
+827221111172003151770331557700335577005555000055550466555544466555
+531123422234202342003420333
+531113311103140042444422224
+532221132001320113204433344
+63000225002225012555111335131335133344
+63111005111055141555342225342255333222
+63522233525223555233455220441100411110
+733335555633555564350554430050422200044220014422201
+731100000110040013304041132444133224563662456666245
+835777733355777733550023330550222300002222006662220441662244111666
+832044444420444444222224442222774522225555122256651133366311113333
+64555522544551444451004111011133013333
+64111112313112333222000225440025440555
+64115555125225222223020333020344000344
+746000055660055506602110000211033022233344423332222
+745533333333633313363001116660141466014144204444222
+840000004422770004277777776676661766661117655111176555133766633337`.split("\n").map(s=>({n:+s[0],t:+s[1],r:[...s.slice(2)].map(Number)}));
+/* 隨機關卡的題庫：另外 300 題，和上面 36 關都不同，旋轉或翻面之後也不同 */
+const BANK=`513122231102311003444033340
+512033300333000010441104441
+513111431112312223300233002
+514444344233141331110011100
+511100011100222342223422224
+510002200000114001344033344
+513322122221224114440140000
+511122241122422224322043300
+514444444433041110111122111
+511144011444114443122431222
+513444033400333013321133222
+513442234444340013000100001
+511111311111044224442244422
+514444423333221132111101111
+514422244223144221100211100
+514330044400444404422214222
+513431133311323112222122001
+512111111133110330004400444
+514444023440233112331122221
+514400044003444331123311333
+512333422444244041110411111
+512333422244122441101411111
+61221111111111111110155340555344555344
+61222222022222005553001143444443444443
+61330000333500331550431110432210444444
+61233111222111024455024455004444000044
+61000444044422044222011122055122555332
+61555333553332554442111002111100111100
+61544400554444553444513222511222511222
+61000111440001444441324451325451335555
+61333311333331443300003300500000500220
+61222444255400555001335511335511333111
+61333333443533455552455222555022110022
+61011552001152004122004133004333044333
+61555550433330433333441111111111111222
+61333300300004300444332224311224322255
+61555555000255000235443335411133444111
+61222000200010221110211114555544553344
+61102233102233002233005553555333555544
+61222233222111224111224411550411500441
+61344444333114300112311112511112555111
+61220000522000522031550031555411554441
+61555000455301422331442331444433444443
+61444444553444553304512204512004111004
+61555222555533005553000051044451444411
+61222444022441000111000011001113551133
+61444222444222440023511003551555555555
+61555555225444204444203444203344203311
+712333330223333023334001331401111111166115156611555
+710444444044443544444354446655112265211222221122222
+715554440525544052224006622440662244366666336666113
+714444433444441344414120011112666111255511125555111
+715544000444440011433301113366333333633332663333226
+712200055220100322210032211133222213362224436222443
+715555666555666633666663226666322166044211004444400
+713444444333244530324450011665011666611111161111166
+710004333004422300422264044666444455644115564444444
+713000111300114430000553325555232555622256562222666
+716665553615555311151531111133112222200222220442222
+716111222611022244002254440005444005534005553300055
+711115555411455544445264300226332222633333663333333
+713333331533331155500226550444666044466644446444444
+712222444222224423324463322546133554611155001555550
+711266660122220011222001100004111155411335551133355
+713311110233330022363002266555222664422666442244444
+712222555221556622105663000066344006634440663444446
+714422333122253312255531155503155550311550061155006
+713335544333555400555550026655002655500011111111111
+715533344553334455111445522144555666655006660000666
+715550000555500025455332445533443333314446631144666
+710003333500333350333335004333554442655111261111122
+712222223222033322003331100333110044511006451006655
+815555222211152022111100006711100467114444774444437444433374443333
+811222222211000222155502220000002240300000433330004776660046666660
+813333222233322222322211445511114455511144555110065551006611117766
+811155577711055777100555771105522301056333000666660004446600004446
+816662277766225777066655770665555700005577000055110000444400033444
+811111772211777732117777324477777744447555666655556066555560655555
+813666666036600000336600003366077736620477332244553322455522221155
+811111333411115554015555550000005500060222700662227706666266666666
+817700333377666333722223332222233422222234222213342221114422551144
+810005544400055744005557730557773300577733000222330002221366661111
+814444445546644555666225556600255360002333666023336600733361117333
+810777776600771766000111660001114600001143005003330052233200552222
+812255711122257771222550012222501122255044223000442230666623336666
+814441110044411000444410662447106622771763222777732555755522255555
+814411000044444440444444444444466444266677452226773555277533555555
+816600011100000021000222210002222100052221005542447053444377733333
+814444447744411117422211114555555100555551305556663005566630055566
+817774466377744733777477227777772277777222500077225500002211000000
+521111314103140034400242222
+520000300443224432441122411
+520003343333422214442144111
+522211324133441114400040000
+521100011000333004432044222
+522000022400224331111311133
+520022300023440224411244111
+523004430444334442331123311
+521122211222133221034400334
+523444433444330002001122211
+523333134411341112444022200
+522223342033420004441144411
+520004403044032243321131111
+523300030000331043111422244
+521113311033440334222344222
+520001130001334113342232222
+520001100441204412233322223
+524442243220433304133011300
+521111411004220332203322233
+524442214422100231132311333
+62222255444255143350143300111333111133
+62555522115002115000115000415003444443
+62222200222200222444211433514433514433
+62222554022554002555002333100033100033
+62555000555000553330552333422113442211
+62444444040441000111300011355522355522
+62222233224333254443155113111110111100
+62550022550012550112544333544433444333
+62000335043335444235411222111222112222
+62445000445500144500122003113303113333
+62333355334300444100444110221111222221
+62133300133302111322115324555544555444
+62002211022211332211533111551111554444
+62522444522404553400113303111333111133
+62355544355544333004233304222311222331
+62255555254445234400333000331110311000
+62333332333332411122414522444500440000
+62223333223231222211022111022451004455
+62334444444222402222400521555551551111
+62111555444555455555422332022222002222
+62115555211555222255000223442223444333
+62555533225553225443221400221100222100
+62553322553322455502445500444110444410
+62444412441112441522445522355550335500
+62222055222000222000223310443111333311
+62444555445550445220345210333210333111
+725522222555522255554435554443000663300011130111133
+723366644336666453362245500222555001255510115551111
+720666111006644100364550335555033333303322320022222
+723366666336446655542225552222555522255500115550111
+721004444100034400503440055522005222206662220662222
+721442200144220012226601125560315555533355553333355
+723344111344441164454516445555004425500002250022222
+723000111333111133331113333461323346522224552224455
+725500000544000054433006611300661100066622026662222
+723335500335550035552201155220111662411112241111144
+723366444336644533664551660002111000211110021111222
+726666644662220426222042223000222300052333315531111
+725444440555440055444225333222555332156661116666661
+723333366333333634333664442256411115540001554000055
+723332225322200533300554440015466661146666616666661
+723335544233555522300051222600122660012266661111166
+726666644662244066222006322220332111032231153333355
+721111166111112201112220013524003354400355550035555
+720011444001144450011665501226555526655522335555333
+722255544222554422554442254440626330066636016666611
+726655511666551144620014442200442200044433304443333
+723665555336555533661513446111244001122441114441111
+726222220662200046455534444533441443311114441114444
+722200006220006621000062100055111055533355443333555
+823333000033300000666700006647000054477000554771125547771255557711
+821166677711444747111144441111144411000022150003331505003355550333
+821111177714111077444400764444000644450066444555334455555344222333
+821113444411133444101134441003333610073366000723550022255500022225
+825544333315543333114433301117770061777777667777776677777266677222
+826622223362222333666333536666635376775555777011550770015500001144
+823333332233333352333355523333755463377744633077446600011166000011
+824222222244222222644222026440000066610770161177731115333311153333
+826661555577115555777155530255555302555533022223330022223300022244
+824444220744422007444550771145500711115567111555661113333611333366
+820000033300442222044422224444422244444552444644557116666577116665
+824440000243303202443332225553622155536111775511117777111177771111
+824444444444441166444411664444226644442333500727335577773355555553
+824441111544444555220000552200066522055555230505553305077533000775
+826666663316666663116444441664444411674400777700005777000255777002
+822222000052200011522240135222443352264443662644336626747366667773
+826611111466221144666333346663333066555330655553305555770055777700
+825666077756000774566000445555111455555311555533315255533122333311
+820005555200055522703352227011122276122242766224447666444466644444
+824455551154551111555555115566551150666613000223330022233702222237
+531144411434114320443200332
+532111422144331443110033100
+534411143310423102233023300
+531112210123001334003344033
+532223321330111104444040000
+530011103314033140031122221
+534422214212111113300033330
+532244024440223401230011330
+530344303333022230122101111
+532222342433444330444100111
+531111313333044420004200222
+534001140331403330033322222
+63001111051313555333544223544422544422
+63553333153333111103110000440420444422
+63322222332220444220422211451111555511
+63544332554332554422051421011111000001
+63221111222411024444004554000050330000
+63255511225114555114553011333011330001
+63500000550400444430441130211130222133
+63221111222210332200322250334550334444
+63355555333155334111334112444022440022
+63334444330224300024333000551010551110
+63111155112155112125442223400333000333
+63222223224233444133544133550111550011
+63221144211114511113513333510000555500
+63111522115525010555000335040033440033
+63555555110052110052100353143353444333
+63002244502222500002555112355311333311
+732222206424200642422054445205144555511111551331115
+732255111200511120051610000661333006634444644444444
+736222244623204432320043233000333311031311113111555
+736666000666600566360556636645333224431112443311224
+734000033422200344423334112355611255566665556655555
+735533322355336233333664336666444446640041114044411
+731114466314455633445553344445333335500322220033322
+736655544655254466524431662423166222300222220000222
+733664444364444466614146651111565555155522205555500
+736655111644551144451114455133444443322404332200443
+734411222411121243311114430000666000060005006666500
+730044111004441106422516622255222222522233552222355
+731112222111004261004446166643666663366553356665555
+732225555233555522335512003311200001100661114446111
+733322222322255211222551444255114446544400604440000
+734432222043322200336621000666101555611155551155555
+836665553366653334666533746655557461555544111125550022255500255555
+833311115500001155001111110441116144666661444666664442666742226777
+836660000066606005666660653336666511446667112446671122446712224477
+835222266652777776555744760053444603333344000331140000111100000011
+832244555524455566204000662000116600000116300006663077066633336666
+830002233300022163700111667700016677770164557441445577444455555544
+831114442216144422164444221144222714444777114045571100053300005533
+832550000022555500255535302555333366333777661133776411333744443377
+832222444433226444002666740006777700066677000557770111117700111177
+830077777730022277334122773441127714111275111122251111116611111666
+835555553315157777151527771112277041142770444477704644444446644444
+832255777722355707333377073333700733366300336633003333300144443311
+831122233311126630771666307777660077770000777777447577774455557444
+837744466674446666311466663322266633322266333322560333355600033355
+834455000045555500451155004411500044177733447776334442763344222666
+835555333055553300555330005111306011233066112366642227666422777644
+64112222122422122445024455004355003355
+64000000101300111334511344551244552244
+64544233524233522223021133001113000011
+64441111442222443332433035003035000055
+64200000205511201111222222442223444333
+64222044122004155004155044150043111043
+64544433554333500003202003202133222111
+64111222113322511324555524005554004444
+64502222500012500112555332445532445533
+64111112111222440002444400550003555533
+64554333544443442403442200222200211111
+64333322530333550030150000150040155444
+743333222311122211112660011211044111100555110055511
+745555566555656644466624111122110022211100331100033
+744006651440655144066553444655332466633222263322666
+745502244500004455050003555501355111133661113336666
+740333316003111603316660001166442226654422225544222
+746666000466603044000304443330114335021111552211155
+742221140211114021511402252144222213362223336223333
+743330011430006144066614400461444446624555662456666
+741122233122623322666634466066400005644450554455555
+745544466514444611444441143400111340021134402223440
+844446600044460030744403337774422374442222771122225771122251112222
+844441111143411211434412113334422273333522773735560777556600777556
+843333333331313333011135550121255502222665000026650722224577722444
+842227700033377700333777773333357736333557364455573445555534111155
+847766144470661143705511437005111300555513055333135522333322222333
+844443333345553333455330331103003311000226110666267111662677111666
+840001111230001122330011123441112233112227311167773331675536666555
+847222266072002000755000007555000033511100333311403333314433111144
+750004444644454466455542244455244335124433112222311
+752222333222230044623004462555666222516112251115555
+854444555555555655555566551510002211110002133111003377110077711100
+852226611420266214002222240522774405577777005553770033337703333777
+853322446633244446222455462444455621111566217775652077755500077755
+850022221102222116000026665222266652266677556663775554334455544444
+853146666631444677313477773134477733377727737700227375500277750002
+852222233322773344277774446644444466444114666445110066155100111111
+857000003377004034777440047154002411540224155444244544644444446644
+856222000066660000336305503333335533773335333775553344775134411111
+853333335563733355637455526344555233445522334411123444001133330111
+853777762237766662337600661333100611131000151111105511111154441111
+855556666615577633115577732115733321555333224503332444000300000333
+857773333271133022711100027111660244411600454116664545555645555556
+850033000703300077000077770040755144477751664445556224555522245555
+855557666653777666537000063370000622200066222200442212222411112444
+851115522215555222114455221112522710122277100323671103336611111333
+856555444466655542666665526660552263605111636000013333330173333000
+95333355555333337777888337444883333444881333336111333366001333666000366622000066222
+95777700000787770030788844433782884433772884665272286655222188558221118558228888888
+95111777722177777222177722288773332555777365555733366544733336544774346554004444444
+95002333333022244333222444433244444553224445533225555666222111888221118878222188777
+95000222555002288585000888885033388685003888655433338657443336667144336667114466677
+95888111744008881774000081144000881554000055555000003555022033355222033665223336665
+95277788866222788166227788116222888411320058441320555444300005554303300004333330000
+95777772224733372224730222011330200011330000011300008000500088000555585000665555000
+95888855000887870000687870200667777200666777200467777230466722230466777711447777111
+95555566633555116233055116222005511112055511777008541447088444447888444447884444447
+95555333888773338888733311188333116118343116111443116100444466600222444000222244000
+95655522220555522220555522200558880003551110003444111033444111331774141311774441111`.split("\n").map(s=>({n:+s[0],t:+s[1],r:[...s.slice(2)].map(Number)}));
+const TIER=[null,
+ {s:"★",n:"入門",d:"一次只看一行、一列或一個顏色，就能解完"},
+ {s:"★★",n:"進階",d:"要數幾個顏色剛好占滿幾列或幾行"},
+ {s:"★★★",n:"高手",d:"要算還差幾隻，或把空格分成幾組"},
+ {s:"★★★★",n:"挑戰",d:"要假設一格有貓，推到矛盾再打叉"},
+ {s:"★★★★★",n:"超難",d:"只假設一次還不夠，至少要假設兩次"}];
+const PAL=["#a9ccf2","#fbe08a","#b6e2aa","#f2a5a5","#d4c0f0","#ffcf9e","#a3dcd5","#f7c3de","#d8d3c5","#c9d98f"];
+const PN=["藍","黃","綠","紅","紫","橘","青","粉","灰","草綠"];
+
+/* ========== 盤面與解題核心 ========== */
+function make(n,reg){                         // 格子 i＝(x,y)＝(i%n, i/n)，y 由下往上
+  const N=n*n,units=[],conf=[];
+  for(let y=0;y<n;y++)units.push([...Array(n)].map((_,x)=>y*n+x));
+  for(let x=0;x<n;x++)units.push([...Array(n)].map((_,y)=>y*n+x));
+  for(let r=0;r<n;r++){const a=[];for(let i=0;i<N;i++)if(reg[i]===r)a.push(i);units.push(a)}
+  for(let i=0;i<N;i++){const c=new Uint8Array(N),x=i%n,y=i/n|0;
+    for(let j=0;j<N;j++){const a=j%n,b=j/n|0;if(j!==i&&(a===x||b===y||reg[i]===reg[j]||(Math.abs(a-x)<2&&Math.abs(b-y)<2)))c[j]=1}
+    conf.push(c)}
+  return{n,N,reg,units,conf};
+}
+function solutions(P,limit,ban){              // 列出答案，最多 limit 個；ban：不能放貓的格子
+  const{n,N,units,conf}=P,out=[];
+  const block=new Int16Array(N),has=new Uint8Array(3*n),cats=[];
+  if(ban)for(const i of ban)block[i]=1;const uo=Array.from({length:N},()=>[]);units.forEach((u,k)=>u.forEach(i=>uo[i].push(k)));
+  (function rec(){
+    if(out.length>=limit)return;
+    if(cats.length===n){out.push(cats.slice().sort((a,b)=>a-b));return}
+    let best=null,bc=99;
+    for(let k=0;k<3*n;k++){if(has[k])continue;let c=0;for(const i of units[k])if(!block[i])c++;if(c<bc){bc=c;best=k;if(!c)return}}
+    for(const i of units[best]){if(block[i])continue;
+      cats.push(i);const ks=uo[i],cf=conf[i];block[i]++;for(const k of ks)has[k]++;for(let j=0;j<N;j++)if(cf[j])block[j]++;
+      rec();
+      for(let j=0;j<N;j++)if(cf[j])block[j]--;for(const k of ks)has[k]--;block[i]--;cats.pop();
+      if(out.length>=limit)return}
+  })();
+  return out;
+}
+/* 定石：由淺到深，分成幾級 */
+const DEAD={dead:1};
+function kills(P,cand,S,out){                 // 會把 S 全部擋住的格子
+  if(!S.length)throw DEAD;let f=false;
+  for(let q=0;q<P.N;q++){if(!cand[q])continue;const c=P.conf[q];let ok=true;for(const s of S)if(!c[s]){ok=false;break}if(ok){out[q]=1;f=true}}
+  return f;
+}
+function closure(P,st,lvl){                   // lvl 1：定石一～五；2：加六、七；3：加八、九
+  const{n,N,units,conf}=P,{cand,done}=st;
+  const live=k=>units[k].filter(i=>cand[i]);
+  const put=i=>{cand[i]=0;st.cats.push(i);for(let j=0;j<N;j++)if(conf[i][j])cand[j]=0;for(let k=0;k<3*n;k++)if(units[k].includes(i))done[k]=1};
+  const cut=o=>{let f=false;for(let q=0;q<N;q++)if(o[q]&&cand[q]){cand[q]=0;f=true}return f};
+  for(;;){
+    if(st.cats.length===n)return st;
+    let go=false;
+    for(let k=0;k<3*n;k++){if(done[k])continue;const c=live(k);if(!c.length)throw DEAD;if(c.length===1){put(c[0]);go=true;break}}
+    if(go)continue;
+    let o=new Uint8Array(N);
+    for(let k=0;k<3*n;k++)if(!done[k])kills(P,cand,live(k),o);
+    if(cut(o))continue;
+    if(lvl<2)return st;
+    const fam=[0,1,2].map(f=>[...Array(n)].map((_,i)=>f*n+i).filter(k=>!done[k]));
+    const of=[0,1,2].map(f=>{const a=new Int8Array(N).fill(-1);fam[f].forEach((k,j)=>units[k].forEach(i=>a[i]=j));return a});
+    o=new Uint8Array(N);
+    for(let u=0;u<3;u++)for(let v=0;v<3;v++){if(u===v)continue;const m=fam[u].length;if(m<2)continue;
+      const t=fam[u].map(k=>{let b=0;for(const i of live(k))b|=1<<of[v][i];return b});
+      for(let s=1;s<(1<<m)-1;s++){let a=0,c=0;for(let j=0;j<m;j++)if(s>>j&1){a|=t[j];c++}
+        const w=pop(a);if(w<c)throw DEAD;
+        if(w===c)for(let q=0;q<N;q++)if(cand[q]&&of[v][q]>=0&&a>>of[v][q]&1&&!(s>>of[u][q]&1))o[q]=1}}
+    if(cut(o))continue;
+    if(lvl<3)return st;
+    o=new Uint8Array(N);
+    for(let u=0;u<2;u++){const m=fam[u].length;if(m<2)continue;
+      const cs=fam[2].map(live),t=cs.map(c=>{let b=0;for(const i of c)b|=1<<of[u][i];return b});
+      for(let s=1;s<(1<<m)-1;s++){const k=pop(s);let ins=0;const part=[];
+        t.forEach((b,j)=>{if(!(b&~s))ins++;else if(b&s)part.push(j)});
+        if(ins>k)throw DEAD;if(ins!==k-1)continue;
+        const T=[];for(let q=0;q<N;q++)if(cand[q]&&s>>of[u][q]&1&&(t[of[2][q]]&~s))T.push(q);
+        kills(P,cand,T,o);
+        for(let a=0;a<part.length;a++)for(let b=a+1;b<part.length;b++)
+          kills(P,cand,[...cs[part[a]],...cs[part[b]]].filter(i=>!(s>>of[u][i]&1)),o)}}
+    if(cut(o))continue;
+    o=new Uint8Array(N);
+    for(const F of fam)for(let a=0;a<F.length;a++)for(let b=a+1;b<F.length;b++){const A=live(F[a]),B=live(F[b]);
+      for(let q=0;q<N;q++){if(!cand[q]||o[q]||A.includes(q)||B.includes(q))continue;const c=conf[q];let ok=false;
+        for(const i of A){if(c[i])continue;for(const j of B)if(!c[j]&&!conf[i][j]){ok=true;break}if(ok)break}
+        if(!ok)o[q]=1}}
+    if(!cut(o))return st;
+  }
+}
+const pop=x=>{let c=0;while(x){x&=x-1;c++}return c};
+const start=P=>({cand:new Uint8Array(P.N).fill(1),done:new Uint8Array(3*P.n),cats:[]});
+const copy=s=>({cand:s.cand.slice(),done:s.done.slice(),cats:s.cats.slice()});
+function grade(P){                            // 回傳 1～3；4＝假設 1 次就夠；5＝至少要假設 2 次；6＝這樣還解不完；0＝推到矛盾
+  try{
+    for(let l=1;l<=3;l++)if(closure(P,start(P),l).cats.length===P.n)return l;
+    const clash=(st,q)=>{const t=copy(st);t.cand[q]=0;t.cats.push(q);for(let j=0;j<P.N;j++)if(P.conf[q][j])t.cand[j]=0;P.units.forEach((u,k)=>{if(u.includes(q))t.done[k]=1});
+      try{closure(P,t,1);return false}catch(e){if(e!==DEAD)throw e;return true}};
+    const st=closure(P,start(P),3);
+    for(let q=0;q<P.N;q++)if(st.cand[q]&&clash(st,q)){const t=copy(st);t.cand[q]=0;if(closure(P,t,3).cats.length===P.n)return 4}
+    for(let go=true;go;){go=false;
+      for(let q=0;q<P.N&&!go;q++)if(st.cand[q]&&clash(st,q)){st.cand[q]=0;go=true}
+      if(go&&closure(P,st,3).cats.length===P.n)return 5}
+    return 6;
+  }catch(e){if(e!==DEAD)throw e;return 0}
+}
+/* 提示：從現在的盤面找最簡單的一步，只回傳該看哪裡，不說理由
+   {u:[行列或顏色的編號]}＝看這幾組；{q:格}＝假設這一格有貓；null＝推不下去 */
+function lookAt(P,cats,cross){
+  const{n,N,units,conf}=P,st=start(P);for(const i of cross)st.cand[i]=0;
+  for(const i of cats){st.cand[i]=0;st.cats.push(i);for(let j=0;j<N;j++)if(conf[i][j])st.cand[j]=0;units.forEach((u,k)=>{if(u.includes(i))st.done[k]=1})}
+  const{cand,done}=st,live=k=>units[k].filter(i=>cand[i]),open=[];
+  for(let k=3*n-1;k>=0;k--)if(!done[k])open.push({k,c:live(k)});
+  open.sort((a,b)=>a.c.length-b.c.length);
+  for(const{k,c}of open)if(c.length===1)return{u:[k]};
+  for(const{k,c}of open)if(c.length&&kills(P,cand,c,new Uint8Array(N)))return{u:[k]};
+  const fam=[0,1,2].map(f=>[...Array(n)].map((_,i)=>f*n+i).filter(k=>!done[k]));
+  const of=[0,1,2].map(f=>{const a=new Int8Array(N).fill(-1);fam[f].forEach((k,j)=>units[k].forEach(i=>a[i]=j));return a});
+  let best=null,bc=99;const take=(ks,c)=>{if(c<bc){bc=c;best=ks}},pick=(F,s)=>F.filter((_,j)=>s>>j&1);
+  for(const u of[2,1,0])for(let v=0;v<3;v++){if(u===v)continue;const m=fam[u].length;if(m<2)continue;
+    const t=fam[u].map(k=>{let b=0;for(const i of live(k))b|=1<<of[v][i];return b});
+    for(let s=1;s<(1<<m)-1;s++){const c=pop(s);if(c>=bc)continue;let a=0;for(let j=0;j<m;j++)if(s>>j&1)a|=t[j];if(pop(a)!==c)continue;
+      for(let q=0;q<N;q++)if(cand[q]&&of[v][q]>=0&&a>>of[v][q]&1&&!(s>>of[u][q]&1)){take(pick(fam[u],s),c);break}}}
+  if(best)return{u:best};
+  for(let u=0;u<2;u++){const m=fam[u].length;if(m<2)continue;const cs=fam[2].map(live),t=cs.map(c=>{let b=0;for(const i of c)b|=1<<of[u][i];return b});
+    for(let s=1;s<(1<<m)-1;s++){const c=pop(s);if(c>=bc)continue;let ins=0;const part=[];t.forEach((b,j)=>{if(!(b&~s))ins++;else if(b&s)part.push(j)});if(ins!==c-1)continue;
+      const T=[],o=new Uint8Array(N);for(let q=0;q<N;q++)if(cand[q]&&s>>of[u][q]&1&&(t[of[2][q]]&~s))T.push(q);
+      if(T.length&&kills(P,cand,T,o)){take(pick(fam[u],s),c);continue}
+      for(let a=0;a<part.length;a++)for(let b=a+1;b<part.length;b++){const S=[...cs[part[a]],...cs[part[b]]].filter(i=>!(s>>of[u][i]&1));if(S.length&&kills(P,cand,S,o))take([...pick(fam[u],s),fam[2][part[a]],fam[2][part[b]]],c+2)}}}
+  if(best)return{u:best};
+  for(const F of fam)for(let a=0;a<F.length;a++)for(let b=a+1;b<F.length;b++){const A=live(F[a]),B=live(F[b]);
+    for(let q=0;q<N;q++)if(cand[q]&&!A.includes(q)&&!B.includes(q)&&!A.some(i=>!conf[q][i]&&B.some(j=>!conf[q][j]&&!conf[i][j])))return{u:[F[a],F[b]]}}
+  for(let q=0;q<N;q++){if(!cand[q])continue;const t=copy(st);t.cand[q]=0;t.cats.push(q);for(let j=0;j<N;j++)if(conf[q][j])t.cand[j]=0;units.forEach((u,k)=>{if(u.includes(q))t.done[k]=1});
+    try{closure(P,t,1)}catch(e){if(e!==DEAD)throw e;return{q}}}
+  return null;
+}
+function pieces(n,reg,seeds){                 // 沒有和自己的貓相連的格子
+  const bad=[],seen=new Uint8Array(n*n);
+  seeds.forEach((s,r)=>{const q=[s];seen[s]=1;while(q.length){const i=q.pop();for(const j of near(n,i))if(!seen[j]&&reg[j]===r){seen[j]=1;q.push(j)}}});
+  for(let i=0;i<n*n;i++)if(reg[i]>=0&&!seen[i])bad.push(i);return bad;
+}
+const near=(n,i)=>{const x=i%n,y=i/n|0,a=[];if(x)a.push(i-1);if(x<n-1)a.push(i+1);if(y)a.push(i-n);if(y<n-1)a.push(i+n);return a};
+
+/* ========== 題目代碼：大小＋每條格線有沒有界線＋檢查碼 ========== */
+const A32="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function encode(n,reg){let b=[];for(let i=0;i<n*n;i++){if(i%n<n-1)b.push(reg[i]!==reg[i+1]?1:0);if(i<n*n-n)b.push(reg[i]!==reg[i+n]?1:0)}
+  while(b.length%5)b.push(0);let s=A32[n];for(let i=0;i<b.length;i+=5)s+=A32[b[i]*16+b[i+1]*8+b[i+2]*4+b[i+3]*2+b[i+4]];
+  let h=7;for(const c of s)h=(h*31+A32.indexOf(c))%1021;s+=A32[h%32];return s.match(/.{1,4}/g).join("-")}
+function decode(t){const s=t.toUpperCase().replace(/O/g,"0").replace(/[IL]/g,"1").replace(/U/g,"V").replace(/[^0-9A-Z]/g,"");if(s.length<4)return null;
+  let h=7;for(const c of s.slice(0,-1))h=(h*31+A32.indexOf(c))%1021;if(A32[h%32]!==s.slice(-1))return null;
+  const n=A32.indexOf(s[0]);if(n<4||n>10||s.length!==2+Math.ceil(2*n*(n-1)/5))return null;
+  const b=[];for(const c of s.slice(1,-1)){const v=A32.indexOf(c);for(let k=4;k>=0;k--)b.push(v>>k&1)}
+  let p=0;const R=new Uint8Array(n*n),U=new Uint8Array(n*n);for(let i=0;i<n*n;i++){if(i%n<n-1)R[i]=b[p++];if(i<n*n-n)U[i]=b[p++]}
+  const reg=Array(n*n).fill(-1);let r=0;for(let i=0;i<n*n;i++){if(reg[i]>=0)continue;const q=[i];reg[i]=r;
+    while(q.length){const j=q.pop(),x=j%n,y=j/n|0;[[x<n-1&&!R[j],j+1],[x>0&&!R[j-1],j-1],[y<n-1&&!U[j],j+n],[y>0&&!U[j-n],j-n]].forEach(([o,k])=>{if(o&&reg[k]<0){reg[k]=r;q.push(k)}})}r++}
+  return r===n?{n,reg}:null}
+/* ========== 儲存：只存在這台裝置的瀏覽器，不會傳出去 ========== */
+const KEY="catch-cat";let DB={lv:{},rule:0,seed:0,pos:0,mine:[],cross:true,seen:false,anim:!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)},canSave=true;
+try{const s=localStorage.getItem(KEY);if(s)DB=Object.assign(DB,JSON.parse(s));localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){canSave=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){canSave=false}};
+const RULE=3;                                  /* 改了題庫或發題規則就加 1，舊的順序會作廢 */
+const shuffle=()=>Object.assign(DB,{rule:RULE,seed:Math.random()*65536|0,pos:0});
+if(DB.rule!==RULE){shuffle();save()}
+
+/* ========== 畫面工具 ========== */
+const calm=()=>document.body.classList.toggle("calm",!DB.anim);calm();
+const app=document.getElementById("app"),$=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let later=null;
+function screen(cls,html,deep=true){clearTimeout(later);document.querySelectorAll(".party").forEach(p=>p.remove());app.innerHTML=`<div class="page ${cls}">${html}</div>`;scrollTo(0,0);fit();if(deep)try{if(!history.state)history.pushState({d:1},"")}catch(e){}}
+function on(map){map.full=full;app.onclick=e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&map[b.dataset.a])map[b.dataset.a](b)}}
+function dialog(html,map,cls=""){const v=document.createElement("div");v.className="veil";v.innerHTML=`<div class="dlg ${cls}" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(v);
+  v.onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;const f=map[b.dataset.a];v.remove();if(f)f(b)};return v}
+const OK='<button class="main" data-a="x">知道了</button>';
+/* 全螢幕：iPhone、iPad 要從「加入主畫面」開啟；其他裝置直接切換 */
+const IOS="standalone"in navigator&&navigator.maxTouchPoints>0,FE=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const FULL=()=>IOS&&navigator.standalone?"":`<button class="full" data-a="full" aria-label="全螢幕"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${FE()?"M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6":"M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"}"/></svg><span>${FE()?"離開全螢幕":"全螢幕"}</span></button>`;
+function full(){
+  if(IOS)return dialog(`<h2>iPhone、iPad 這樣全螢幕</h2><ol><li>用 Safari 開這個網頁</li><li>按「分享」</li><li>選「加入主畫面」</li></ol><p>之後從主畫面的貓咪圖示打開，就是全螢幕。進度會重新開始記，不會和 Safari 共用。</p>${OK}`,{x:null});
+  const d=document,r=d.documentElement,no=()=>dialog(`<h2>這裡不能全螢幕</h2><p>請改用 Chrome 或 Safari 開這個網頁。</p>${OK}`,{x:null});
+  try{const p=FE()?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(r.requestFullscreen||r.webkitRequestFullscreen).call(r);if(p&&p.catch)p.catch(no)}catch(e){no()}}
+["fullscreenchange","webkitfullscreenchange"].forEach(k=>addEventListener(k,()=>{document.querySelectorAll(".full").forEach(b=>b.outerHTML=FULL());fit()}));
+/* 盤面大小：剩多少空間就用多少，但不要太大，整個畫面才不用捲動 */
+function fit(){const g=$(".page.game"),b=$("#bd");if(!g||!b)return;const c=getComputedStyle(g),v=k=>parseFloat(c[k])||0,W=g.clientWidth-v("paddingLeft")-v("paddingRight"),H=innerHeight-v("paddingTop")-v("paddingBottom");let s;
+  if(matchMedia("(orientation:landscape) and (max-height:520px)").matches)s=Math.min(H,W*.56);
+  else{let used=0;[...g.children].forEach(e=>{if(e!==b)used+=e.offsetHeight+v("rowGap")});s=Math.min(W-8,H-used,Math.max(560,Math.min(innerWidth,innerHeight)*.62))}
+  document.documentElement.style.setProperty("--bs",Math.max(190,Math.floor(s))+"px")}
+addEventListener("resize",fit);
+/* 十種貓，跟著顏色走：f 毛色、d 花紋、b 肚子和嘴邊、o 外框、i 眼睛 */
+const CATS=[
+ {f:"#f7a64f",d:"#d8752a",b:"#fff0dc",p:"tabby"},            // 橘貓
+ {f:"#41414c",d:"#41414c",b:"#55555f",o:"#17171b",i:"#ffe45c",k:"#17171b",m:"#f3c6cf"}, // 黑貓
+ {f:"#fffdf9",d:"#fffdf9",b:"#ffffff",i:"#6db7ee"},            // 白貓
+ {f:"#aeb6c0",d:"#6f7985",b:"#f5f6f8",p:"tabby"},            // 灰虎斑
+ {f:"#fffaf2",d:"#f0963c",d2:"#4a4047",b:"#ffffff",p:"calico"}, // 三花
+ {f:"#3d3d48",d:"#3d3d48",b:"#ffffff",o:"#17171b",i:"#a9e27a",k:"#17171b",p:"tux"},     // 賓士貓
+ {f:"#f7ead6",d:"#70503f",b:"#f7ead6",i:"#59aef0",m:"#f3c6cf",p:"siam"}, // 暹羅貓
+ {f:"#ffffff",d:"#3d3d48",b:"#ffffff",p:"cow"},               // 乳牛貓
+ {f:"#a8754c",d:"#6e4628",b:"#f0dcc0",p:"tabby"},            // 棕虎斑
+ {f:"#ffe2a6",d:"#eebb67",b:"#fff7e6",p:"tabby"}];           // 奶油貓
+function catArt(k){const c=CATS[k%10],o=c.o||"#3b2f2b",p=c.p,ear=p==="siam"?c.d:c.f,S=`stroke="${o}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"`;
+  const tail="M42.5 52C51.5 53 55.5 45 51 38",nose=c.m||"#ef7f8e",mouth=p==="siam"||k%10===1?"#f1e4da":o;
+  const pat=p==="tabby"?`<path d="M30 10v7.5M24.6 11.2l1 5.4M35.4 11.2l-1 5.4M10.5 22.5l5 1.2M49.5 22.5l-5 1.2" stroke="${c.d}" stroke-width="2.7" stroke-linecap="round" fill="none"/>`
+   :p==="calico"?`<g clip-path="url(#hc)"><ellipse cx="17" cy="13" rx="12" ry="10" fill="${c.d}"/><ellipse cx="46" cy="15" rx="10" ry="10.5" fill="${c.d2}"/></g>`
+   :p==="cow"?`<g clip-path="url(#hc)"><path d="M28 5C29 17 22 24 8 22V5Z" fill="${c.d}"/><ellipse cx="49" cy="17" rx="8" ry="9" fill="${c.d}"/></g>`
+   :p==="tux"?`<g clip-path="url(#hc)"><path d="M30 14C30.800 23 33 28.500 41.500 32V43H18.500V32C27 28.500 29.200 23 30 14Z" fill="${c.b}"/></g>`
+   :p==="siam"?`<ellipse cx="30" cy="33.200" rx="9.800" ry="7.200" fill="${c.d}" opacity=".88"/>`:"";
+  const earL=p==="calico"?c.d:p==="cow"?c.d:ear,earR=p==="calico"?c.d2:ear;
+  const eye=(x,s)=>c.i?`<ellipse cx="${x}" cy="26.5" rx="4.3" ry="4.8" fill="${c.i}" stroke="${o}" stroke-width="1"/><ellipse cx="${x}" cy="26.7" rx="2.3" ry="3.7" fill="#1d1a1c"/><circle cx="${x+1.3}" cy="24.7" r="1.35" fill="#fff"/>`
+    :`<ellipse cx="${x}" cy="26.5" rx="3.9" ry="4.7" fill="#2a2224"/><circle cx="${x+1.3}" cy="24.6" r="1.6" fill="#fff"/><circle cx="${x-1.3}" cy="28.6" r=".8" fill="#fff"/>`;
+  const line=c.k?"#fff3c4":o;
+  return`<g class="in"><g class="br"><g class="tl"><path d="${tail}" fill="none" stroke="${o}" stroke-width="8.4" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${p==="siam"||p==="cow"||p==="calico"?c.d:c.f}" stroke-width="4.8" stroke-linecap="round"/></g>
+   <path d="M17 56C14 45 20 37 30 37S46 45 43 56Q30 59.500 17 56Z" fill="${c.f}" ${S}/><ellipse cx="30" cy="50" rx="7.4" ry="6.6" fill="${c.b}"/>
+   <ellipse cx="23.6" cy="55.6" rx="4.7" ry="3" fill="${p==="siam"?c.d:c.b}" ${S}/><ellipse cx="36.400" cy="55.6" rx="4.7" ry="3" fill="${p==="siam"?c.d:c.b}" ${S}/>
+   <g class="er"><path d="M12.500 23L12 6.500Q12.300 3.800 14.800 5L27 12.500Z" fill="${earL}" ${S}/><path d="M15.300 16L15 9.200L21 12.800Z" fill="#ffb3bd"/></g>
+   <path d="M47.500 23L48 6.500Q47.700 3.800 45.200 5L33 12.500Z" fill="${earR}" ${S}/><path d="M44.700 16L45 9.200L39 12.800Z" fill="#ffb3bd"/>
+   <path d="${HEAD}" fill="${c.f}"/>${pat}<path d="${HEAD}" fill="none" ${S}/>
+   ${p==="tabby"?`<ellipse cx="30" cy="33" rx="8" ry="5.200" fill="${c.b}"/>`:""}
+   <ellipse cx="16.800" cy="32.300" rx="3.300" ry="2.100" fill="#ff7f95" opacity=".6"/><ellipse cx="43.200" cy="32.300" rx="3.300" ry="2.100" fill="#ff7f95" opacity=".6"/>
+   <path d="M11.500 29.300L4.500 28M11.500 32.200L5 33.600M48.500 29.300L55.500 28M48.500 32.200L55 33.600" stroke="${o}" stroke-width="1.100" stroke-linecap="round"/>
+   <g class="eo">${eye(22.2)}${eye(37.8)}</g>
+   <path class="eh" d="M18 28.300q4.200-6.200 8.400 0M33.600 28.300q4.200-6.200 8.400 0" fill="none" stroke="${line}" stroke-width="2.300" stroke-linecap="round"/>
+   <path class="eb" d="M18.800 23.500l6 3.200l-6 3.200M41.200 23.500l-6 3.200l6 3.200" fill="none" stroke="${line}" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M28.200 30.400h3.600l-1.800 2Z" fill="${nose}" stroke="${nose}" stroke-width="1" stroke-linejoin="round"/><path d="M30 32.600q-1.300 2.600-3.900 1.300M30 32.600q1.300 2.600 3.900 1.300" fill="none" stroke="${mouth}" stroke-width="1.400" stroke-linecap="round"/></g></g>`}
+const HEAD="M30 10.500C42 10.500 50 17 50 26.500S41.500 41 30 41S10 36 10 26.500S18 10.500 30 10.500Z";
+document.body.insertAdjacentHTML("afterbegin",`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="hc"><path d="${HEAD}"/></clipPath></defs></svg>`);
+const catSVG=k=>`<svg viewBox="0 0 60 60" aria-hidden="true"><g class="cat" style="--d:${-k*.83-.4}s;--j:0s">${catArt(k)}</g></svg>`;
+const LOGO=`<svg class="logo" viewBox="-4 -5 68 68" aria-hidden="true"><rect x="-4" y="-5" width="68" height="68" rx="17" fill="#cfe4f8"/><g class="cat" style="--d:-.4s">${catArt(0)}</g></svg>`;
+/* 盤面：opt.cats{格:{k 哪一種貓, t 外框 "b" 藍／"r" 紅, m 表情 "bad"／"joy"}} opt.x{格:顏色} opt.bad[格] opt.look[格]＝提示要看的地方
+   貓的元件會留著，只增減有變的，動畫才不會每點一下就重來 */
+function board(box,n,reg,opt={}){
+  const U=60,W=n*U,X=i=>(i%n)*U,Y=i=>(n-1-(i/n|0))*U,NS="http://www.w3.org/2000/svg";let s=box.firstElementChild,key=n+":"+reg.join();
+  if(!s||s._n!==n){box.innerHTML=`<svg viewBox="-3 -3 ${W+6} ${W+6}" role="img" aria-label="${n}×${n} 盤面"><g></g><g></g><g></g></svg>`;s=box.firstElementChild;s._n=n;s._c={}}
+  const[base,marks,herd]=s.children;
+  const edge=(f)=>{let l="";for(let i=0;i<n*n;i++){if(i%n<n-1&&f(i)!==f(i+1))l+=`M${X(i)+U} ${Y(i)}v${U}`;if(i<n*n-n&&f(i)!==f(i+n))l+=`M${X(i)} ${Y(i)}h${U}`}return l};
+  if(s._k!==key){s._k=key;let a="";for(let i=0;i<n*n;i++)a+=`<rect x="${X(i)}" y="${Y(i)}" width="${U}" height="${U}" fill="${reg[i]<0?"#fff":PAL[reg[i]]}" stroke="${reg[i]<0?"#cfd4d8":"#fff"}" stroke-width="1.6"/>`;
+    base.innerHTML=`${a}<path d="${edge(i=>reg[i])}" stroke="#22262b" stroke-width="4.2" stroke-linecap="square" fill="none"/><rect x="0" y="0" width="${W}" height="${W}" fill="none" stroke="#22262b" stroke-width="6"/>`}
+  let m="";
+  for(const i of opt.bad||[])m+=`<path d="M${X(i)} ${Y(i)+U}l${U} ${-U}M${X(i)} ${Y(i)+U/2}l${U/2} ${-U/2}M${X(i)+U/2} ${Y(i)+U}l${U/2} ${-U/2}" stroke="#b3261e" stroke-width="3"/>`;
+  for(const i in opt.x||{}){const c=opt.x[i],r=11,cx=X(+i)+U/2,cy=Y(+i)+U/2;m+=`<path d="M${cx-r} ${cy-r}L${cx+r} ${cy+r}M${cx+r} ${cy-r}L${cx-r} ${cy+r}" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/>`}
+  const cats=opt.cats||{};
+  for(const i in cats){const t=cats[i].t;if(t)m+=`<rect x="${X(+i)+4}" y="${Y(+i)+4}" width="${U-8}" height="${U-8}" rx="9" fill="#fff" fill-opacity=".75" stroke="${t==="b"?"#1d4e89":"#c62a20"}" stroke-width="5"/>`}
+  if(opt.look){const L=new Set(opt.look);let v="";for(let i=0;i<n*n;i++)if(!L.has(i))v+=`M${X(i)} ${Y(i)}h${U}v${U}h${-U}z`;
+    let o=edge(i=>L.has(i));for(const i of L){if(i%n===0)o+=`M${X(i)} ${Y(i)}v${U}`;if(i%n===n-1)o+=`M${X(i)+U} ${Y(i)}v${U}`;if(i<n)o+=`M${X(i)} ${Y(i)+U}h${U}`;if(i>=n*n-n)o+=`M${X(i)} ${Y(i)}h${U}`}
+    m+=`<path d="${v}" fill="#2b2f36" fill-opacity=".5"/><path class="glow" d="${o}" fill="none" stroke="#ff9d00" stroke-width="7.5" stroke-linecap="round"/>`}
+  marks.innerHTML=m;
+  for(const i in s._c)if(!cats[i]||cats[i].k!==s._c[i].k){s._c[i].g.remove();delete s._c[i]}
+  let j=0;for(const i in cats){const c=cats[i];let e=s._c[i];
+    if(!e){const g=document.createElementNS(NS,"g");g.setAttribute("transform",`translate(${X(+i)} ${Y(+i)+1})`);g.innerHTML=`<g style="--d:${-(i*.61%4.6).toFixed(2)}s;--j:${(j*.07).toFixed(2)}s">${catArt(c.k)}</g>`;herd.appendChild(g);e=s._c[i]={g,k:c.k,m:null}}
+    if(e.m!==(c.m||"")){const first=e.m===null;e.m=c.m||"";e.g.firstElementChild.setAttribute("class","cat "+(e.m||(first?"new":"")))}j++}
+}
+/* 完成時的紙花 */
+function party(){const d=document.createElement("div");d.className="party";for(let i=0;i<46;i++)d.innerHTML+=`<i style="left:${Math.random()*100}%;background:${["#ff8fa3","#ffd75e","#7cc6fe","#8fd694","#c9a7f5","#ffb066"][i%6]};--x:${(Math.random()*160-80)|0}px;--r:${(Math.random()*1400-700)|0}deg;animation-delay:${(Math.random()*.7).toFixed(2)}s"></i>`;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+/* 手指：點一下回呼 tap(i)；拖過回呼 drag(i, 起點)，中間跳過的格子也補上 */
+function fingers(box,n,{down,tap,drag,up}){
+  let id=null,from=-1,last=-1,moved=false;
+  const at=e=>{const r=box.firstElementChild.getBoundingClientRect(),k=r.width/(n*60+6)*60,o=k/20,x=Math.floor((e.clientX-r.left-o)/k),y=n-1-Math.floor((e.clientY-r.top-o)/k);return x<0||y<0||x>=n||y>=n?-1:y*n+x};
+  box.onpointerdown=e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;if(e.pointerType==="mouse")try{box.setPointerCapture(id)}catch(_){}/* 手指會自動鎖定；手動鎖定會吃掉下一次點擊 */from=last=at(e);moved=false;if(down&&from>=0)down(from)};
+  box.onpointermove=e=>{if(e.pointerId!==id)return;const i=at(e);if(i<0||i===last)return;
+    if(last>=0){const x0=last%n,y0=last/n|0,x1=i%n,y1=i/n|0,s=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));if(!moved&&drag&&from>=0)drag(from,from);moved=true;
+      for(let k=1;k<=s;k++)if(drag)drag(Math.round(y0+(y1-y0)*k/s)*n+Math.round(x0+(x1-x0)*k/s),from)}else moved=true;last=i};
+  const end=e=>{if(e.pointerId!==id)return;id=null;if(!moved&&from>=0&&tap&&e.type==="pointerup")tap(from);if(up)up()};
+  box.onpointerup=end;box.onpointercancel=end;box.oncontextmenu=e=>e.preventDefault();
+}
+
+/* 難度標示：每一關都看得到 */
+const pill=(t,k=1)=>k>1?`<span class="pill t4">有 ${k>=60?"60 個以上":k+" 個"}答案</span>`:t>=1&&t<=5?`<span class="pill t${t}">難度 <i>${"★".repeat(t)}${"☆".repeat(5-t)}</i> ${TIER[t].n}</span>`:'<span class="pill t5">難度：超出五級</span>';
+
+/* ========== 隨機關卡：先把 300 題洗好牌，一題一題發，所以不會重複
+   每 10 關一輪：第 5 關是挑戰，第 10 關是超難，其他 8 關是入門 3、進階 3、高手 2 ========== */
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function mix(a,r){for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function dealAll(seed){const r=rng(seed*7919+RULE),by=[0,1,2,3,4,5].map(t=>mix(BANK.map((b,i)=>b.t===t?i:-1).filter(i=>i>=0),r)),seq=[];
+  for(let g=0;by[5].length;g++){let f=mix([1,1,1,2,2,2,3,3],r);if(!g)f=[1,...mix([1,2,2],r),...mix([1,2,3,3],r)];/* 一開始先簡單一點 */
+    f.splice(4,0,4);f.push(5);f.forEach(t=>seq.push(by[t].pop()))}return seq}
+function randomLevel(){
+  if(DB.pos>=BANK.length)shuffle();save();
+  const at=DB.pos,seed=DB.seed,seq=dealAll(seed),B=BANK[seq[at]];
+  play({n:B.n,reg:B.r,t:B.t,title:`隨機第 ${at+1} 關`,back:()=>home(),next:at+1<BANK.length?randomLevel:null,done(){if(DB.pos===at&&DB.seed===seed){DB.pos++;save()}}})}
+
+/* ========== 首頁 ========== */
+function home(deep){
+  screen("home",`<div class="top">${LOGO}<div class="mid"><h1>抓貓咪</h1><p class="soft small">每行、每列、每種顏色各一隻貓，貓和貓不能相碰。</p></div>${FULL()}</div>
+  <div class="picks">
+   <button class="pick a" data-a="lv"><b>選關卡</b><span>${LEVELS.length} 關，自己挑難度</span>${catSVG(0)}</button>
+   <button class="pick c" data-a="rnd"><b>隨機關卡</b><span>${BANK.length} 關，不會重複</span>${DB.pos?`<em>${DB.pos>=BANK.length?"都玩過了，重新洗牌":`接著玩第 ${DB.pos+1} 關`}</em>`:""}${catSVG(1)}</button>
+   <button class="pick b" data-a="make"><b>自己出題</b><span>做一題給別人玩</span>${catSVG(4)}</button></div>
+  <div class="four"><button data-a="how">玩法</button><button data-a="set">設定</button><button data-a="code">題目代碼</button><button data-a="mine">我的題目</button></div>
+  ${canSave?"":'<p class="err">這個瀏覽器沒辦法存進度，關掉之後要從頭開始。</p>'}`,deep);
+  on({lv:()=>levels(),rnd:randomLevel,make:()=>size(),how,code:askCode,mine,
+    set(){const v=dialog(`<h2>設定</h2><div><label class="chk"><input type="checkbox" id="au" ${DB.cross?"checked":""}>放貓後，自動打叉</label><label class="chk"><input type="checkbox" id="an" ${DB.anim?"checked":""}>貓咪會動</label></div><button class="main" data-a="x">好</button>`,{x:null});
+      $("#au",v).onchange=e=>{DB.cross=e.target.checked;save()};$("#an",v).onchange=e=>{DB.anim=e.target.checked;save();calm()}}});
+}
+function how(){DB.seen=true;save();dialog(`<h2>玩法</h2><ol><li>每一行、每一列、每一種顏色，都剛好有一隻貓。</li><li>貓和貓不能相碰，斜的也不行。</li><li>點一下打叉，再點一下放貓，再點一下拿掉。</li><li>手指拖過去，可以連續打叉。</li></ol>${OK}`,{x:null})}
+function levels(){
+  screen("list",`<div class="top"><button data-a="home">首頁</button><div class="mid"><h2>選關卡</h2></div>${FULL()}</div>${[1,2,3,4].map(t=>`<section class="stack" style="gap:8px"><div>${pill(t)}</div><div class="levels">${LEVELS.map((L,i)=>L.t===t?`<button class="lv${DB.lv[i]?" done":""}" data-a="go" data-i="${i}">${i+1}</button>`:"").join("")}</div></section>`).join("")}`);
+  on({home:()=>home(),go:b=>goLevel(+b.dataset.i)});
+}
+const goLevel=i=>{const L=LEVELS[i];play({n:L.n,reg:L.r,title:`第 ${i+1} 關`,t:L.t,done(ok){if(ok){DB.lv[i]=1;save()}},back:levels,next:i+1<LEVELS.length?()=>goLevel(i+1):null})};
+
+/* ========== 解題 ========== */
+function play(G){
+  const P=make(G.n,G.reg),n=G.n,N=P.N,sol=solutions(P,60);G.k=sol.length;if(G.t==null)G.t=G.k===1?grade(P):0;
+  let mark=new Uint8Array(N),undo=[],over=false,mood={},look=null,two=null,brush=false;
+  screen("game",`<div class="top"><button data-a="back">離開</button><div class="mid"><h2>${esc(G.title)}</h2>${G.hide?"":pill(G.t,G.k)}</div>${FULL()}</div>
+  <div class="boardbox" id="bd"></div><div class="msg" id="ms" aria-live="polite"></div>
+  <div class="foot four"><button data-a="undo" id="ub">復原</button><button data-a="reset" id="rb">重置</button><button data-a="hint" class="hint" id="hb">提示</button><button data-a="ans" class="give" id="gb">看答案</button></div>`);
+  const cats=()=>{const a=[];for(let i=0;i<N;i++)if(mark[i]===2)a.push(i);return a};
+  const shade=()=>{const s=new Uint8Array(N);if(DB.cross)for(const c of cats())for(let j=0;j<N;j++)if(P.conf[c][j])s[j]=1;return s};
+  function draw(){
+    const o={cats:{},x:{},look},sh=shade(),cat=(i,t,m)=>o.cats[i]={k:G.reg[i],t,m};
+    if(two){const[a,b]=two;a.forEach(i=>cat(i,b&&!b.includes(i)?"b":""));if(b)b.forEach(i=>{if(!a.includes(i))cat(i,"r")})}
+    else for(let i=0;i<N;i++){if(mark[i]===2)cat(i,mood[i]==="bad"?"r":mood[i]==="by"?"b":"",mood[i]==="by"?"":mood[i]);else if(mark[i]===1)o.x[i]="#4a525a";else if(sh[i])o.x[i]="#4a525a99"}
+    board($("#bd"),n,G.reg,o);$("#ub").disabled=!undo.length||over;$("#hb").disabled=$("#gb").disabled=over;$("#rb").textContent=over?"再玩一次":"重置";$("#rb").disabled=!over&&!mark.some(v=>v)}
+  const say=(h,c="",b="")=>{const m=$("#ms");m.className="msg "+c;m.innerHTML=h?`<span>${h}</span>${b}`:""};
+  const push=()=>{undo.push(mark.slice());if(undo.length>400)undo.shift()};
+  const clear=()=>{mood={};look=null;say("")};
+  const clashes=c=>{const b=new Set;c.forEach(x=>c.forEach(y=>{if(x<y&&P.conf[x][y]){b.add(x);b.add(y)}}));return[...b]};
+  const wrong=(h,b)=>{G.bad=b;say(h,"bad",'<button data-a="where">標出來</button>')};
+  function check(){const c=cats();if(c.length!==n)return say("");
+    const b=clashes(c);if(b.length)return wrong("貓都放完了，但是還不對。",b);
+    over=true;if(G.done)G.done(true);c.forEach(i=>mood[i]="joy");
+    if(DB.anim){party();later=setTimeout(()=>win(c),2300)}else later=setTimeout(()=>win(c),350)}
+  function win(c){const other=sol.find(s=>s.some(i=>!c.includes(i)));
+    dialog(`${LOGO}<h2>完成了！</h2>${other?`<p>這題有 ${G.k>=60?"60 個以上":G.k+" 個"}答案，你找到其中一個。</p>`:""}${G.next?'<button class="main" data-a="n">下一關</button>':""}${other?'<button data-a="o">看另一個答案</button>':""}<button data-a="r">再玩一次</button><button data-a="b">離開</button>`,
+     {n:G.next,r:()=>play(G),b:G.back,o:()=>{let b=null,d=99;sol.forEach(s=>{const k=c.filter(i=>!s.includes(i)).length;if(k&&k<d){d=k;b=s}});two=[c,b];draw();say(`藍框是你的答案，紅框是另一個答案，有 ${d} 隻貓不一樣。`)}},"win")}
+  function hint(){if(over||look)return;mood={};
+    const c=cats(),cross=[];for(let i=0;i<N;i++)if(mark[i]===1)cross.push(i);
+    const b=clashes(c),ban=new Set(cross);c.forEach(a=>{for(let j=0;j<N;j++)if(P.conf[a][j])ban.add(j)});
+    if(b.length){wrong("前面有貓放錯了。",b);return draw()}
+    if(G.k===1){const w=c.filter(i=>!sol[0].includes(i)),x=cross.filter(i=>sol[0].includes(i)).length;
+      if(w.length){wrong("前面有貓放錯了。",w);return draw()}
+      if(x){say(`有 ${x} 個叉打錯了，那裡其實可以放貓。`,"bad");return draw()}}
+    else if(!solutions(P,1,ban).length){say("照現在這樣，後面的貓會放不完。先復原幾步看看。","bad");return draw()}
+    if(c.length===n)return draw();
+    const h=lookAt(P,c,cross);
+    if(!h)say("程式會的技巧，到這裡推不下去了。只能先選一格猜猜看。");
+    else if(h.q!=null){look=[h.q];say("假設亮的這一格有貓，往下推推看，會發生什麼事？")}
+    else{const s=new Set;h.u.forEach(k=>P.units[k].forEach(i=>s.add(i)));look=[...s];const w=k=>["列","行","種顏色"][k/n|0],m=h.u.length;
+      say(m===1?`看亮的這一${w(h.u[0])}，可以推出一些東西。`:h.u.every(k=>w(k)===w(h.u[0]))?`亮的這 ${m} ${w(h.u[0])}，要一起看。`:"亮的地方，要一起看。")}
+    draw()}
+  draw();
+  fingers($("#bd"),n,{
+    tap(i){if(over)return;if(mark[i]!==2&&shade()[i]){clear();cats().forEach(c=>{if(P.conf[c][i])mood[c]="by"});say("這一格被藍框的貓擋住，要先拿掉牠。");return draw()}
+      push();clear();mark[i]=(mark[i]+1)%3;check();draw()},
+    drag(i){if(over)return;if(!brush){push();clear();brush=true;draw()}if(mark[i]===0&&!shade()[i]){mark[i]=1;draw()}},
+    up(){brush=false}});
+  on({back:()=>G.back(),hint,nx:()=>G.next(),
+    undo(){if(!undo.length||over)return;mark=undo.pop();clear();check();draw()},
+    reset(){if(over)return play(G);push();mark=new Uint8Array(N);clear();draw()},
+    where(){mood={};G.bad.forEach(i=>mood[i]="bad");draw()},
+    ans(){if(over)return;dialog(`<h2>要放棄，看答案嗎？</h2><p>只是卡住的話，可以先按「提示」。</p><div class="two"><button class="main" data-a="x">繼續想</button><button class="give" data-a="y">看答案</button></div>`,{y(){over=true;look=null;mood={};if(G.done)G.done(false);two=[sol[0],null];draw();say("這是答案。","",G.next?'<button class="main" data-a="nx">下一關</button>':"")},x:null})}});
+  if(!DB.seen)how();
+}
+
+/* ========== 出題 ========== */
+const bar=(a,b,t)=>`<div class="top"><button data-a="${a}">${b}</button><div class="mid"><h2>${t}</h2></div>${FULL()}</div>`;
+const tell=(h,c="")=>{const m=$("#ms");m.className="msg "+c;m.innerHTML=`<span>${h}</span>`};
+function size(){screen("",`${bar("home","首頁","棋盤要多大？")}<div class="two">${[4,5,6,7,8,9,10].map(n=>`<button data-a="n" data-n="${n}" style="font-size:20px">${n}×${n}</button>`).join("")}</div>`);
+  on({home:()=>home(),n:b=>putCats({n:+b.dataset.n,cats:[],reg:null})})}
+function clash(n,c){const s=new Set;c.forEach(a=>c.forEach(b=>{if(a<b){const x=Math.abs(a%n-b%n),y=Math.abs((a/n|0)-(b/n|0));if(!x||!y||(x<2&&y<2)){s.add(a);s.add(b)}}}));return[...s]}
+function randomCats(n){for(;;){const p=[];const f=()=>{if(p.length===n)return true;const v=[...Array(n).keys()].sort(()=>Math.random()-.5);for(const a of v){if(p.includes(a)||(p.length&&Math.abs(p[p.length-1]-a)<2))continue;p.push(a);if(f())return true;p.pop()}return false};if(f())return p.map((y,x)=>y*n+x)}}
+function putCats(E){
+  screen("game",`${bar("back","大小","先放貓")}<div class="boardbox" id="bd"></div><div class="msg" id="ms"></div>
+   <div class="foot"><div class="two"><button data-a="rnd">隨機放</button><button data-a="clr">全部清除</button></div><button class="main" data-a="next" id="nx">下一步：塗色</button></div>`);
+  const n=E.n,none=Array(n*n).fill(-1),slot=Array(n).fill(-1);E.cats.forEach((c,k)=>slot[k]=c);/* slot[顏色]＝貓的格子 */
+  const free=()=>{const f=[];slot.forEach((c,k)=>{if(c<0)f.push(k)});return f[Math.random()*f.length|0]};
+  const draw=()=>{const on=slot.filter(c=>c>=0),b=clash(n,on),o={cats:{}};slot.forEach((c,k)=>{if(c>=0)o.cats[c]={k,t:b.includes(c)?"r":"",m:b.includes(c)?"bad":""}});board($("#bd"),n,none,o);
+    const ok=!b.length&&on.length===n;$("#nx").disabled=!ok;
+    tell(b.length?"紅框的貓同行、同列，或是相碰了。":ok?"放好了，可以塗色。":`點格子放貓，還要放 ${n-on.length} 隻。`,b.length?"bad":ok?"good":"")};
+  draw();fingers($("#bd"),n,{tap(i){const k=slot.indexOf(i);if(k>=0)slot[k]=-1;else if(slot.includes(-1))slot[free()]=i;E.reg=null;draw()}});
+  on({back:size,rnd(){slot.fill(-1);randomCats(n).forEach(c=>slot[free()]=c);E.reg=null;draw()},clr(){slot.fill(-1);E.reg=null;draw()},next(){E.cats=slot.slice();paint(E)}});
+}
+function paint(E){
+  const n=E.n,N=n*n;if(!E.reg){E.reg=Array(N).fill(-1);E.cats.forEach((c,k)=>E.reg[c]=k)}
+  let cur=0,erase=false,undo=[];
+  screen("game",`${bar("back","放貓","塗色")}<div class="boardbox" id="bd"></div><div class="msg" id="ms"></div>
+   <div class="foot"><div class="sw" id="sw">${E.cats.map((_,k)=>`<button data-a="col" data-k="${k}" style="background:${PAL[k]}" aria-label="${PN[k]}色"></button>`).join("")}<button data-a="era" style="background:#fff;width:auto;padding:0 10px">擦掉</button></div>
+   <div class="four"><button data-a="undo" id="ub">復原</button><button data-a="clr">重新塗</button><button data-a="fill">隨機塗</button><button class="main" data-a="next" id="nx">檢查</button></div></div>`);
+  const draw=()=>{const bad=pieces(n,E.reg,E.cats),blank=E.reg.filter(r=>r<0).length,o={cats:{},bad};E.cats.forEach((i,k)=>o.cats[i]={k});board($("#bd"),n,E.reg,o);
+    const ok=!bad.length&&!blank;$("#nx").disabled=!ok;$("#ub").disabled=!undo.length;
+    tell(bad.length?`有 ${bad.length} 格（紅斜線）沒有和同色的貓相連。`:ok?"塗滿了，可以檢查。":blank===N-n?"從貓的格子往外拖，塗成同一種顏色。":`還有 ${blank} 格沒塗。`,bad.length?"bad":ok?"good":"");
+    document.querySelectorAll("#sw button").forEach(b=>b.classList.toggle("on",erase?b.dataset.a==="era":+b.dataset.k===cur&&b.dataset.a==="col"))};
+  const dab=i=>{if(E.cats.includes(i))return;const v=erase?-1:cur;if(E.reg[i]!==v){E.reg[i]=v;draw()}};
+  let snap=null;draw();
+  fingers($("#bd"),n,{down(i){snap=E.reg.slice();if(!erase&&E.reg[i]>=0&&cur!==E.reg[i]){cur=E.reg[i];draw()}else dab(i)},drag(i){dab(i)},up(){if(snap&&snap.some((v,i)=>v!==E.reg[i])){undo.push(snap);draw()}snap=null}});
+  on({back:()=>putCats(E),col(b){cur=+b.dataset.k;erase=false;draw()},era(){erase=!erase;draw()},undo(){if(undo.length){E.reg=undo.pop();draw()}},
+    clr(){undo.push(E.reg.slice());E.reg=Array(N).fill(-1);E.cats.forEach((c,k)=>E.reg[c]=k);draw()},
+    fill(){undo.push(E.reg.slice());const bad=pieces(n,E.reg,E.cats);bad.forEach(i=>E.reg[i]=-1);
+      for(;;){const fr=[],sz=Array(n).fill(0);E.reg.forEach(r=>{if(r>=0)sz[r]++});for(let i=0;i<N;i++)if(E.reg[i]<0)for(const j of near(n,i))if(E.reg[j]>=0)fr.push([i,E.reg[j],1/sz[E.reg[j]]**1.5]);
+        if(!fr.length)break;let s=Math.random()*fr.reduce((a,f)=>a+f[2],0),f=fr[0];for(const g of fr){s-=g[2];if(s<=0){f=g;break}}E.reg[f[0]]=f[1]}draw()},
+    next:()=>inspect(E)});
+}
+function inspect(E){
+  const P=make(E.n,E.reg),sol=solutions(P,60),me=E.cats.slice().sort((a,b)=>a-b);let other=null,d=99;sol.forEach(s=>{const k=me.filter(i=>!s.includes(i)).length;if(k&&k<d){d=k;other=s}});
+  const t=other?0:grade(P),o={cats:{}};
+  screen("game",`${bar("back","改顏色","檢查結果")}<div class="boardbox" id="bd"></div>
+   ${other?`<div class="msg bad"><span><b>這題有 ${sol.length>=60?"60 個以上":sol.length+" 個"}答案</b><br>玩家要用猜的。把一個紅框的格子改塗別的顏色，再檢查一次。</span></div><div class="foot two"><button class="main" data-a="back">回去改顏色</button><button data-a="give">還是交給玩家</button></div>`
+    :`<div class="msg good"><span>這題只有一個答案，不用猜。<br>${pill(t)}</span></div><div class="foot two"><button data-a="back">回去改顏色</button><button class="main" data-a="give">交給玩家</button></div>`}`);
+  me.forEach(i=>o.cats[i]={k:E.reg[i],t:other&&!other.includes(i)?"b":""});if(other)other.forEach(i=>{if(!me.includes(i))o.cats[i]={k:E.reg[i],t:"r"}});board($("#bd"),E.n,E.reg,o);
+  on({back:()=>paint(E),give:()=>handover(E,other?0:t,sol.length)});
+}
+function handover(E,t,k){
+  const code=encode(E.n,E.reg);if(!DB.mine.some(m=>m.code===code)){DB.mine.unshift({code,n:E.n,t,k});save()}
+  screen("",`${bar("home","首頁","交給玩家")}<button class="main" data-a="go" style="font-size:22px;min-height:64px">開始玩這一題</button>
+   <div class="card stack"><p>別人在自己的手機上，按首頁的「題目代碼」，輸入這串字也能玩：</p><p class="code" id="tx">${code}</p><button data-a="cp" id="cp">複製代碼</button></div><label class="chk"><input type="checkbox" id="hd">先不告訴玩家難度和答案個數</label>`);
+  on({home:()=>home(),cp(){const ok=()=>$("#cp").textContent="已經複製",by=()=>{const r=document.createRange();r.selectNodeContents($("#tx"));const s=getSelection();s.removeAllRanges();s.addRange(r);let y=false;try{y=document.execCommand("copy")}catch(e){}y?ok():$("#cp").textContent="請長按代碼自己複製"};try{navigator.clipboard.writeText(code).then(ok,by)}catch(e){by()}},
+    go:()=>play({n:E.n,reg:E.reg,title:"同學出的題目",t:k===1?t:0,hide:$("#hd").checked,back:()=>home()})});
+}
+function askCode(){const v=dialog(`<h2>輸入題目代碼</h2><input type="text" id="cd" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="題目代碼"><p id="ce" class="err"></p><div class="two"><button data-a="x">取消</button><button class="main" id="cg">開始玩</button></div>`,{x:null});
+  $("#cg",v).onclick=()=>{const d=decode($("#cd",v).value);if(!d){$("#ce",v).textContent="代碼不對，請檢查有沒有抄錯。";return}if(!solutions(make(d.n,d.reg),1).length){$("#ce",v).textContent="這個代碼的題目沒有答案。";return}v.remove();play({n:d.n,reg:d.reg,title:"代碼題目",back:()=>home()})}}
+function mine(){screen("list",`${bar("home","首頁","我的題目")}${DB.mine.length?DB.mine.map((m,i)=>`<div class="card stack" style="gap:8px"><div class="row"><b>${m.n}×${m.n}</b>${pill(m.t,m.k)}</div><p class="code" style="font-size:16px">${esc(m.code)}</p><div class="two"><button class="main" data-a="go" data-i="${i}">玩</button><button data-a="del" data-i="${i}">刪除</button></div></div>`).join(""):'<div class="card"><p>還沒有題目。到首頁選「自己出題」，做好的題目會放在這裡。</p></div>'}`);
+  on({home:()=>home(),go:b=>{const d=decode(DB.mine[+b.dataset.i].code);play({n:d.n,reg:d.reg,title:"我的題目",back:mine})},del:b=>{const i=+b.dataset.i;dialog(`<h2>刪除這一題？</h2><p>刪掉之後，只能用代碼找回來。</p><div class="two"><button class="main" data-a="x">不要</button><button class="give" data-a="y">刪除</button></div>`,{y(){DB.mine.splice(i,1);save();mine()},x:null})}})}
+/* 按鈕在手指放開時自己觸發，不等瀏覽器的 click：拖曳盤面之後，有些瀏覽器會漏掉下一次 click */
+let hold=null,skip=null;
+addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest("button");hold=b&&e.pointerType!=="mouse"?{b,x:e.clientX,y:e.clientY}:null},true);
+addEventListener("pointerup",e=>{const h=hold;hold=null;if(!h||h.b.disabled||Math.hypot(e.clientX-h.x,e.clientY-h.y)>24)return;skip={t:performance.now()+500,x:e.clientX,y:e.clientY};h.b.click()},true);
+addEventListener("pointercancel",()=>hold=null,true);
+addEventListener("click",e=>{if(e.isTrusted&&skip&&performance.now()<skip.t&&Math.hypot(e.clientX-skip.x,e.clientY-skip.y)<30){e.stopPropagation();e.preventDefault()}},true);
+/* 平板的返回鍵：回首頁，不要直接關掉 */
+addEventListener("popstate",()=>{document.querySelectorAll(".veil").forEach(v=>v.remove());home(false)});
+home(false);
+/* 離線也能玩：第一次開過之後，檔案會留在裝置裡 */
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
